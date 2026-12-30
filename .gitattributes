@@ -1,0 +1,6 @@
+*.md text eol=lf
+*.epro2 binary
+*.eprj2 binary
+*.zip binary
+*.xlsx binary
+*.png binary
