@@ -1,36 +1,44 @@
-# 北辰 · Polaris RK3566
+# Polaris RK3566
 
-面向移动机器人的泰山派 RK3566 扩展板，集成 4S 供电、激光雷达 USB 接口、带加热的六轴 IMU 和 CAN FD。
+A four-layer robotics expansion board for the Taishan Pi RK3566. Polaris routes one USB connection to a LiDAR adapter, puts CAN FD on a dedicated SPI bus, and adds a heater around the six-axis IMU.
 
-**R11**　·　嘉立创 EDA 专业版　·　四层 PCB　·　外层各 1 oz
+**R11 · Prototype** — Schematic and PCB checks passed in JLCEDA Pro 4.1.78. Power, thermal performance and communications still need bench testing.
 
-![R11 顶面与底面，底面从板背观察](docs/pcb-r11.png)
+![R11 top and bottom views with the USB ports at the top and the fan opening in the center](docs/pcb-r11.png)
 
-上图按工程几何和 Gerber 丝印绘制，省略大面积铺铜。加工以正式制造文件为准。
+The bottom view looks at the back of the board. These drawings use the routed PCB and Gerber silkscreen. Large copper pours are hidden to make the traces easier to follow.
 
-## 下载与使用
+## Design files
 
-| 文件 | 用途 |
+| File | Use |
 | --- | --- |
-| [可导入工程包](hardware/Taishan_LiDAR_RK3566_R11.epro2) | 在嘉立创 EDA 专业版导入，查看原理图及 PCB |
-| [本地工程](hardware/Taishan_LiDAR_RK3566_R11.eprj2) | 用专业版直接打开工作副本 |
-| [彩色 BOM](hardware/RK3566_R11_BOM.xlsx) | 含采购汇总、位号明细、无音频版。完整版 54 种 88 件，无音频版 49 种 81 件 |
-| [Gerber 与钻孔文件](hardware/RK3566_R11_Gerber.zip) | 四层板制造数据，打样前核对 U7 散热孔工艺 |
-| [验收记录](hardware/R11_验收记录.md) | 器件选型、数据手册、静态检查结果与首板测试顺序 |
+| [Portable project](hardware/Taishan_LiDAR_RK3566_R11.epro2) | Import the schematic and PCB into JLCEDA Pro. |
+| [Local project](hardware/Taishan_LiDAR_RK3566_R11.eprj2) | Open a working copy directly in the desktop editor. |
+| [Bill of materials](hardware/RK3566_R11_BOM.xlsx) | Full BOM, individual reference designators and an assembly option without audio. |
+| [Gerber and drill files](hardware/RK3566_R11_Gerber.zip) | Four copper layers, mask, paste, silkscreen, board outline and drills. |
+| [R11 design review](hardware/R11-review.md) | Component choices, source documents, verification results and first power-up checklist. |
 
-## 接线速查
+The original CAD files retain their Chinese annotations. The documentation and BOM are in English.
 
-| 接口 | 连接与注意事项 |
+## Connections
+
+| Port | Function |
 | --- | --- |
-| CN5 · XT30 | 4S 锂电池，最高 16.8 V。R11 已移除机械开关，插电即上电 |
-| H1 · 2×20 | 对接泰山派。主板电源经 LM73100 理想二极管，带反灌保护 |
-| USB1 IN | 接主板，仅引入 USB 数据与地，VBUS 悬空 |
-| USB2 OUT | 接雷达的 USB 转接板。与 USB1 共用一路数据，5 V 由 DIO7002A 提供 |
-| U2 · CAN FD | 1 脚 CANL，2 脚 CANH。TCAN4550 独占 SPI3，外接 40 MHz 晶振。仅在该节点负责端接时安装 R4 |
-| U3 · IMU | LSM6DSV16X 使用 I²C2，INT1 接 H1.25。PWM9 控制加热，5.1 V 全开约 0.63 W，40 °C 为闭环控制目标 |
+| CN5 · XT30 | 4S battery, 16.8 V maximum. **The board powers up as soon as the battery is connected.** |
+| H1 · 2 × 20 | Taishan Pi header. An LM73100 protects the host supply against reverse current. |
+| USB1 IN | Connect to the host. D+ and D− pass through to USB2. VBUS is disconnected. |
+| USB2 OUT | Connect to the LiDAR USB adapter. A DIO7002A supplies 5 V locally. The two connectors share a single USB data channel. |
+| U2 · CAN FD | Pin 1 is CANL and pin 2 is CANH. The TCAN4550 uses SPI3 and a 40 MHz crystal. Fit R4 only at a bus end that requires termination. |
+| U3 · IMU | The LSM6DSV16X uses I²C2. INT1 goes to H1 pin 25. PWM9 on H1 pin 36 controls the heater. |
 
-## 验证状态
+## Layout details
 
-嘉立创专业版重新导入工程后，ERC 与 DRC 均为 0 项。原理图与 PCB 的 333 个物理焊盘已逐脚核对。板框、H1、风扇孔及安装孔沿用 R10。
+![Close-ups of U11, U7 and the underside IMU heater](docs/pcb-details.png)
 
-**尚未完成实物验证。** 首次上电先用限流电源，核验极性、母线和 H1 电压，再连接主板和雷达。USB 限流典型值约 1.45 A，实际带载能力和雷达冷启动压降需实测。IMU 加热需由主控软件闭环调节，板上没有独立硬件过温切断。
+From left to right, U11 feeds the host header, U7 converts battery voltage to 5.1 V, and R21–R28 heat U3 on the underside. The 40 °C target requires a host control loop and temperature calibration.
+
+## Building R11
+
+Use the **Full BOM** for 54 part numbers and 88 placements. The **No Audio** assembly uses the same PCB with 49 part numbers and 81 placements. Both totals include the optional CAN termination resistor.
+
+Start with a current-limited bench supply. Check the 5.1 V rail and header voltage before connecting the host. The USB switch has a typical current limit of 1.45 A. Verify peripheral startup voltage and continuous load under actual operating conditions.
